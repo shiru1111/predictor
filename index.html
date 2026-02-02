@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Chrono-Predictor 3000</title>
+    <style>
+        :root {
+            --primary: #fdfdfd;
+            --bg: #1a1a1a;
+            --panel: #2d2d2d;
+        }
+
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: var(--bg);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background-color: var(--panel);
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(129, 129, 129, 0.2);
+            text-align: center;
+            width: 90%;
+            max-width: 450px;
+            border: 1px solid #444;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            transition: opacity 0.5s;
+        }
+
+        select {
+            padding: 10px;
+            font-size: 1.1rem;
+            background: #000;
+            color: #fff;
+            border: 1px solid var(--primary);
+            border-radius: 5px;
+            width: 100%;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: #000;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 5px;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            width: 100%;
+        }
+
+        button:hover {
+            box-shadow: 0 0 15px var(--primary);
+            transform: scale(1.02);
+        }
+
+        /* Loading Area */
+        #loading-area {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            min-height: 150px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(92, 92, 92, 0.1);
+            border-left-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        .console-text {
+            color: var(--primary);
+            font-size: 0.9rem;
+            min-height: 1.2em;
+        }
+
+        /* Result Area */
+        #result-area {
+            display: none;
+            animation: popIn 0.5s ease;
+        }
+
+        .result-box {
+            font-size: 3rem;
+            color: var(--primary);
+            font-weight: bold;
+            margin: 20px 0;
+            text-shadow: 0 0 10px rgba(100, 100, 100, 0.5);
+        }
+
+        .reset-link {
+            color: #888;
+            text-decoration: underline;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        /* Animations */
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Next Day Predictor</h1>
+
+    <div id="input-section" class="input-group">
+        <select id="daySelect">
+            <option value="Monday">Monday</option>
+            <option value="Tuesday">Tuesday</option>
+            <option value="Wednesday">Wednesday</option>
+            <option value="Thursday">Thursday</option>
+            <option value="Friday">Friday</option>
+            <option value="Saturday">Saturday</option>
+            <option value="Sunday">Sunday</option>
+        </select>
+        <button onclick="startPrediction()">Calculate Future</button>
+    </div>
+
+    <div id="loading-area">
+        <div class="spinner"></div>
+        <div id="console-log" class="console-text">Initializing...</div>
+        <div style="width: 100%; background: #444; height: 5px; margin-top: 15px; border-radius: 2px;">
+            <div id="progress-bar" style="width: 0%; background: var(--primary); height: 100%; border-radius: 2px; transition: width 0.2s;"></div>
+        </div>
+    </div>
+
+    <div id="result-area">
+        <p>The next day will be:</p>
+        <div id="prediction-text" class="result-box">UNKNOWN</div>
+        <div class="reset-link" onclick="resetApp()">Predict Another</div>
+    </div>
+</div>
+
+<script>
+    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    
+    const loadingMessages = [
+        "Analyzing calendars...",
+        "Consulting ancient prophecies...",
+        "Hacking NASA for data...",
+        "Defragmenting temporal data...",
+        "Querying quantum foam...",
+        "Reticulating splines...",
+        "Calculating solar flame impact...",
+        "Finalizing chroniton particle scan...",
+        "Reversing polarity of the neutron flow...",
+        "Unfolding tesseract geometry...",
+        "Hold on just a moment..."
+    ];
+
+    function startPrediction() {
+        // Hide input, show loader
+        document.getElementById('input-section').style.display = 'none';
+        document.getElementById('loading-area').style.display = 'flex';
+        
+        let msgIndex = 0;
+        const consoleEl = document.getElementById('console-log');
+        const progressEl = document.getElementById('progress-bar');
+        const totalMessages = loadingMessages.length;
+        
+        // Speed of the messages (in milliseconds)
+        const stepDuration = 2000;
+
+        // Loop through messages
+        const interval = setInterval(() => {
+            if (msgIndex < totalMessages) {
+                // Update text
+                consoleEl.innerText = loadingMessages[msgIndex];
+                // Update progress bar
+                const percentage = ((msgIndex + 1) / totalMessages) * 100;
+                progressEl.style.width = percentage + "%";
+                
+                msgIndex++;
+            } else {
+                // Done loading
+                clearInterval(interval);
+                showResult();
+            }
+        }, stepDuration);
+    }
+
+    function showResult() {
+        const select = document.getElementById('daySelect');
+        const selectedDay = select.value;
+        
+        // Find index of current day
+        const currentIndex = days.indexOf(selectedDay);
+        
+        // Calculate next index (wrap around using modulo)
+        const nextIndex = (currentIndex + 1) % days.length;
+        const nextDay = days[nextIndex];
+
+        // Hide loader, show result
+        document.getElementById('loading-area').style.display = 'none';
+        const resultArea = document.getElementById('result-area');
+        document.getElementById('prediction-text').innerText = nextDay;
+        resultArea.style.display = 'block';
+    }
+
+    function resetApp() {
+        document.getElementById('result-area').style.display = 'none';
+        document.getElementById('input-section').style.display = 'block';
+        document.getElementById('progress-bar').style.width = "0%";
+        document.getElementById('console-log').innerText = "Initializing...";
+    }
+</script>
+
+</body>
+</html>
